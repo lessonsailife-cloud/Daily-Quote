@@ -1,0 +1,113 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DailyQuote Alarm – Wake Up Inspired</title>
+  <meta name="description" content="Alarm that stops only when you read a motivational quote." />
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0b1220" />
+  <style>
+    body { margin:0; font-family: system-ui, sans-serif; background: #0b1220; color:#fff; }
+    header { padding:1rem; text-align:center; background:#132235; }
+    h1 { margin:0; font-size:1.5rem; color:#ffd166; }
+    main { padding:1rem; max-width:600px; margin:auto; }
+    .alarm-list { margin-top:1rem; }
+    .alarm-item { background:#132235; padding:0.75rem; border-radius:0.75rem; margin-bottom:0.75rem; display:flex; justify-content:space-between; align-items:center; }
+    button { background:#ffd166; border:none; padding:0.5rem 1rem; border-radius:0.5rem; font-weight:600; cursor:pointer; }
+    button.secondary { background:#444; color:#eee; }
+    #quoteModal { position:fixed; top:0; left:0; width:100%; height:100%; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,0.8); }
+    #quoteBox { background:#132235; padding:2rem; border-radius:1rem; max-width:90%; text-align:center; }
+    #quoteBox p { font-size:1.2rem; margin-bottom:1rem; }
+    @media(max-width:480px){ h1{font-size:1.2rem;} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DailyQuote Alarm</h1>
+    <p>Wake up inspired ✨</p>
+  </header>
+  <main>
+    <div>
+      <input type="time" id="alarmTime" />
+      <button id="addAlarm">Add Alarm</button>
+    </div>
+    <div class="alarm-list" id="alarmList"></div>
+  </main>  <div id="quoteModal">
+    <div id="quoteBox">
+      <p id="quoteText"></p>
+      <button id="quoteDone">I'm Inspired ✅</button>
+    </div>
+  </div>  <script>
+  const quotes = [
+    "Believe you can and you're halfway there.",
+    "Wake up with determination, go to bed with satisfaction.",
+    "Dream big. Start small. Act now.",
+    "Your only limit is you.",
+    "Stay positive, work hard, make it happen."
+  ];
+
+  const alarmList = document.getElementById('alarmList');
+  const alarmTimeInput = document.getElementById('alarmTime');
+  const addAlarmBtn = document.getElementById('addAlarm');
+  const quoteModal = document.getElementById('quoteModal');
+  const quoteText = document.getElementById('quoteText');
+  const quoteDone = document.getElementById('quoteDone');
+
+  let alarms = JSON.parse(localStorage.getItem('alarms')||'[]');
+
+  function renderAlarms(){
+    alarmList.innerHTML = '';
+    alarms.forEach((a,i)=>{
+      const div = document.createElement('div');
+      div.className = 'alarm-item';
+      div.innerHTML = <span>${a.time}</span><button data-i="${i}" class="secondary">Delete</button>;
+      alarmList.appendChild(div);
+    });
+  }
+  renderAlarms();
+
+  addAlarmBtn.onclick = ()=>{
+    if(alarmTimeInput.value){
+      alarms.push({time:alarmTimeInput.value});
+      localStorage.setItem('alarms',JSON.stringify(alarms));
+      renderAlarms();
+    }
+  };
+
+  alarmList.onclick = (e)=>{
+    if(e.target.tagName==='BUTTON'){
+      const i = e.target.getAttribute('data-i');
+      alarms.splice(i,1);
+      localStorage.setItem('alarms',JSON.stringify(alarms));
+      renderAlarms();
+    }
+  };
+
+  function checkAlarms(){
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const current = ${hh}:${mm};
+    alarms.forEach(a=>{
+      if(a.time===current && !a.rang){
+        a.rang=true;
+        triggerAlarm();
+      }
+    });
+  }
+
+  function triggerAlarm(){
+    playSound();
+    const q = quotes[Math.floor(Math.random()*quotes.length)];
+    quoteText.textContent = q;
+    quoteModal.style.display='flex';
+  }
+
+  function playSound(){
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(440,ctx.currentTime);
+    osc.connect(ctx.destination);
